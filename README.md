@@ -15,7 +15,13 @@ Les prises restent dans le stockage du téléphone. L'appli ne les envoie nulle 
 
 Le fichier exporté et importé est un CSV avec les colonnes `date, heure (Paris), médicament, dose, remarque`. Réimporter le même fichier n'ajoute pas de doublon.
 
+## Lien de transfert
+
+Une adresse qui se termine par `#ajout=…` propose d'ajouter des prises et des boutons rapides, après confirmation. Le contenu est un JSON `{ "prises": [...], "boutons": [{ "medicament", "dose" }] }` encodé en base64url. Il reste dans le navigateur et n'est pas envoyé au serveur, mais le lien contient les données : ne pas le publier.
+
 ## Développer
+
+Augmenter le numéro de `CACHE` dans `sw.js` à chaque mise en ligne : les applis installées se mettent alors à jour à l'ouverture.
 
 Aucune dépendance ni étape de construction.
 

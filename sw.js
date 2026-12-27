@@ -1,17 +1,26 @@
 // Fait marcher l'appli sans réseau. Répond avec la copie locale, puis la met à jour en arrière-plan.
 const PREFIXE = 'mes-prises-';
-const CACHE = `${PREFIXE}1`;
+const CACHE = `${PREFIXE}2`;
 const FICHIERS = ['./', 'style.css', 'app.js', 'journal.js', 'manifest.webmanifest', 'icons/icone.svg', 'icons/icone-180.png', 'icons/icone-192.png', 'icons/icone-512.png'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FICHIERS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FICHIERS.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
   // D'autres applis peuvent partager la même adresse : ne supprimer que nos anciens caches.
   e.waitUntil(caches.keys()
-    .then((noms) => Promise.all(noms.filter((n) => n.startsWith(PREFIXE) && n !== CACHE).map((n) => caches.delete(n))))
-    .then(() => self.clients.claim()));
+    .then(async (noms) => {
+      const anciens = noms.filter((n) => n.startsWith(PREFIXE) && n !== CACHE);
+      await Promise.all(anciens.map((n) => caches.delete(n)));
+      await self.clients.claim();
+      if (!anciens.length) return;
+      // Mise à jour : recharger les pages ouvertes. Le paramètre force un vrai rechargement
+      // même si l'adresse contient un #. Ne pas attendre : la page attend elle-même l'activation.
+      for (const page of await self.clients.matchAll({ type: 'window' })) {
+        page.navigate(`./?maj=${CACHE}${new URL(page.url).hash}`).catch(() => {});
+      }
+    }));
 });
 
 self.addEventListener('fetch', (e) => {

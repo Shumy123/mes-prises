@@ -20,6 +20,7 @@
   <section id="vue-noter">
     <h1>Noter une prise</h1>
     <p id="derniere" class="discret"></p>
+    <div id="boutons" class="boutons"></div>
     <div id="habituels" class="habituels"></div>
     <form id="formulaire" autocomplete="off">
       <h2 id="titre-form">Autre prise</h2>
@@ -32,7 +33,7 @@
       </label>
       <div class="deux">
         <label>Jour <input id="f-date" type="date" required></label>
-        <label>Heure <select id="f-heure"></select></label>
+        <label>Heure <input id="f-heure" type="time" required></label>
       </div>
       <label>Remarque
         <input id="f-remarque" maxlength="200" placeholder="Facultatif">
@@ -80,7 +81,7 @@
     <label>Dose <input id="m-dose" maxlength="40"></label>
     <div class="deux">
       <label>Jour <input id="m-date" type="date" required></label>
-      <label>Heure <select id="m-heure"></select></label>
+      <label>Heure <input id="m-heure" type="time" required></label>
     </div>
     <label>Remarque <input id="m-remarque" maxlength="200"></label>
     <button class="principal" type="submit">Enregistrer</button>
@@ -88,6 +89,15 @@
       <button type="button" id="m-supprimer" class="danger">Supprimer</button>
       <button type="button" id="m-fermer">Annuler</button>
     </div>
+  </form>
+</dialog>
+
+<dialog id="transfert" aria-labelledby="titre-transfert">
+  <form id="form-transfert">
+    <h2 id="titre-transfert">Ajouter à cette appli ?</h2>
+    <div id="contenu-transfert"></div>
+    <button class="principal" type="submit">Ajouter</button>
+    <button type="button" id="t-fermer" class="large">Annuler</button>
   </form>
 </dialog>
 

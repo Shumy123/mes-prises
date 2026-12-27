@@ -1,9 +1,10 @@
 import {
-  afficherHeure, afficherJour, arrondir, bilan, cleJour, cleMedicament, decaler, depuisCsv,
-  nomComplet, nouvelles, plusRecentDabord, regrouper, versCsv,
+  afficherHeure, afficherJour, bilan, cleJour, cleMedicament, decaler, depuisCsv, depuisLien,
+  moment, nomComplet, nouvelles, plusRecentDabord, prochePrise, regrouper, versCsv,
 } from './journal.js';
 
 const CLE = 'mes-prises.journal';
+const CLE_BOUTONS = 'mes-prises.boutons';
 const $ = (id) => document.getElementById(id);
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 const majuscule = (t) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -31,6 +32,17 @@ function charger() {
 }
 
 let prises = charger();
+
+/** Boutons fixes choisis par la personne, toujours en tête de l'écran Noter. */
+function chargerBoutons() {
+  try {
+    const lu = JSON.parse(localStorage.getItem(CLE_BOUTONS));
+    return Array.isArray(lu) ? lu : [];
+  } catch {
+    return [];
+  }
+}
+let boutons = chargerBoutons();
 
 /** Enregistre d'abord : l'écran n'affiche jamais une prise qui n'est pas gardée. */
 function enregistrer(suivantes) {
@@ -61,9 +73,9 @@ function informer(texte, action, faire) {
 }
 
 function ajouter(p, malgreDoublon = false) {
-  const doublon = prises.some((q) => q.date === p.date && q.heure === p.heure && cleMedicament(q) === cleMedicament(p));
+  const doublon = prochePrise(prises, p);
   if (doublon && !malgreDoublon) {
-    informer(`${nomComplet(p)} est déjà noté ${quand(p)}.`, 'Noter encore', () => ajouter(p, true));
+    informer(`${nomComplet(p)} est déjà noté ${quand(doublon)}.`, 'Noter encore', () => ajouter(p, true));
     return false;
   }
   const nouvelle = { id: crypto.randomUUID(), ...p };
@@ -73,12 +85,6 @@ function ajouter(p, malgreDoublon = false) {
 }
 
 // --- Formulaires ---
-
-function remplirHeures(select, heure) {
-  const heures = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`);
-  if (!heures.includes(heure)) heures.push(heure);
-  select.replaceChildren(...heures.sort().map((h) => new Option(afficherHeure(h), h, false, h === heure)));
-}
 
 const lire = (prefixe) => ({
   date: $(`${prefixe}-date`).value,
@@ -94,12 +100,13 @@ function verifierNom(prefixe) {
   return champ.reportValidity();
 }
 
+// Tant que le jour et l'heure ne sont pas changés à la main, ils suivent l'horloge.
 let momentTouche = false;
 function proposerMaintenant() {
   if (momentTouche) return;
-  const { date, heure } = arrondir(new Date());
+  const { date, heure } = moment(new Date());
   $('f-date').value = date;
-  remplirHeures($('f-heure'), heure);
+  $('f-heure').value = heure;
 }
 
 for (const id of ['f-date', 'f-heure']) $(id).addEventListener('change', () => { momentTouche = true; });
@@ -107,6 +114,7 @@ for (const id of ['f-medicament', 'm-medicament']) $(id).addEventListener('input
 
 $('formulaire').addEventListener('submit', (e) => {
   e.preventDefault();
+  proposerMaintenant();
   if (!verifierNom('f') || !ajouter(lire('f'))) return;
   e.target.reset();
   document.activeElement?.blur();
@@ -117,8 +125,7 @@ $('formulaire').addEventListener('submit', (e) => {
 let enModification;
 function ouvrir(p) {
   enModification = p.id;
-  for (const champ of ['medicament', 'dose', 'date', 'remarque']) $(`m-${champ}`).value = p[champ];
-  remplirHeures($('m-heure'), p.heure);
+  for (const champ of ['medicament', 'dose', 'date', 'heure', 'remarque']) $(`m-${champ}`).value = p[champ];
   $('modifier').showModal();
 }
 
@@ -184,24 +191,77 @@ $('choix-fichier').addEventListener('change', async (e) => {
   }
 });
 
+// --- Lien de transfert ---
+
+function lireLien() {
+  const code = /^#ajout=(.+)$/.exec(location.hash)?.[1];
+  if (!code) return;
+  history.replaceState(null, '', location.pathname);
+  let recu;
+  try {
+    recu = depuisLien(code);
+  } catch {
+    informer('Ce lien est incomplet ou abîmé.');
+    return;
+  }
+  const ajouts = nouvelles(prises, recu.prises);
+  const presents = new Set(boutons.map(cleMedicament));
+  const boutonsAjoutes = recu.boutons.filter((b) => !presents.has(cleMedicament(b)));
+  if (!ajouts.length && !boutonsAjoutes.length) {
+    informer("Tout le contenu de ce lien est déjà dans l'appli.");
+    return;
+  }
+  const lignes = [
+    ...boutonsAjoutes.map((b) => `Bouton rapide : ${nomComplet(b)}`),
+    ...ajouts.map((p) => `Prise : ${nomComplet(p)}, ${quand(p)}`),
+  ];
+  $('contenu-transfert').replaceChildren(...lignes.map((t) => creer('p', {}, t)));
+  $('form-transfert').onsubmit = (e) => {
+    e.preventDefault();
+    $('transfert').close();
+    try {
+      localStorage.setItem(CLE_BOUTONS, JSON.stringify([...boutons, ...boutonsAjoutes]));
+    } catch {
+      informer("Impossible d'enregistrer : le stockage du téléphone est plein ou bloqué.");
+      return;
+    }
+    boutons = chargerBoutons();
+    if (enregistrer([...prises, ...ajouts.map((p) => ({ id: crypto.randomUUID(), ...p }))])) informer("C'est ajouté.");
+  };
+  $('transfert').showModal();
+}
+$('t-fermer').addEventListener('click', () => $('transfert').close());
+window.addEventListener('hashchange', lireLien);
+
 // --- Affichage ---
+
+const noterMaintenant = (m) => ajouter({ ...moment(new Date()), medicament: m.medicament, dose: m.dose, remarque: '' });
+
 
 function afficherNoter() {
   const triees = [...prises].sort(plusRecentDabord);
   $('derniere').textContent = triees.length
     ? `Dernière prise : ${nomComplet(triees[0])}, ${quand(triees[0])}.`
-    : 'Remplis le formulaire une première fois. Ensuite, un seul appui suffira pour noter le même médicament.';
+    : boutons.length ? "Appuie sur un bouton : la date et l'heure sont notées automatiquement."
+      : 'Remplis le formulaire une première fois. Ensuite, un seul appui suffira pour noter le même médicament.';
+
+  const fixes = new Set(boutons.map(cleMedicament));
+  $('boutons').replaceChildren(...boutons.map((b) => {
+    const derniere = triees.find((p) => cleMedicament(p) === cleMedicament(b));
+    return creer('button', { onclick: () => noterMaintenant(b) }, b.medicament, ...(b.dose ? [creer('br'), b.dose] : []),
+      creer('small', {}, derniere ? `Dernière : ${quand(derniere)}` : 'Pas encore noté'));
+  }));
 
   // Les médicaments des 60 derniers jours, les plus notés en premier.
   const limite = decaler(aujourdhui(), -60);
-  const habituels = regrouper(prises.filter((p) => p.date >= limite)).sort((a, b) => b.nombre - a.nombre).slice(0, 5);
+  const habituels = regrouper(prises.filter((p) => p.date >= limite && !fixes.has(cleMedicament(p)))).sort((a, b) => b.nombre - a.nombre).slice(0, 5);
   $('habituels').replaceChildren(...habituels.map((g) => creer('button', {
     className: 'habituel',
-    onclick: () => ajouter({ ...arrondir(new Date()), medicament: g.medicament, dose: g.dose, remarque: '' }),
+    onclick: () => noterMaintenant(g),
   }, creer('span', {}, nomComplet(g), creer('small', {}, `Dernière : ${quand(g.derniere)}`)),
   creer('span', { className: 'action' }, 'Noter'))));
 
-  $('titre-form').textContent = habituels.length ? 'Autre prise, ou autre heure' : 'Première prise';
+  $('titre-form').textContent = habituels.length || boutons.length ? 'Autre prise, ou autre heure' : 'Première prise';
   $('noms').replaceChildren(...[...new Set(triees.map((p) => p.medicament))].map((n) => new Option(n, n)));
   proposerMaintenant();
 }
@@ -312,8 +372,11 @@ onglets[0].setAttribute('aria-current', 'page');
 // L'appli peut rester ouverte des jours : au retour, on remet « aujourd'hui » à jour.
 document.addEventListener('visibilitychange', () => { if (!document.hidden) afficher(); });
 window.addEventListener('storage', (e) => { if (e.key === CLE) { prises = charger(); afficher(); } });
+setInterval(proposerMaintenant, 15000);
+window.addEventListener('storage', (e) => { if (e.key === CLE_BOUTONS) { boutons = chargerBoutons(); afficher(); } });
 
 afficher();
 if (localStorage.getItem(`${CLE}.illisible`) && !prises.length) informer("Le journal enregistré est illisible. Une copie a été gardée ; importe ta dernière sauvegarde.");
+lireLien();
 navigator.storage?.persist?.();
 navigator.serviceWorker?.register('sw.js');

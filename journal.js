@@ -17,12 +17,7 @@ export function decaler(cle, jours) {
   return cleJour(d);
 }
 
-/** Heure la plus proche ; 23 h 40 donne minuit le lendemain. */
-export function arrondir(maintenant) {
-  const d = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate(),
-    maintenant.getHours() + (maintenant.getMinutes() >= 30 ? 1 : 0));
-  return { date: cleJour(d), heure: `${deux(d.getHours())}:00` };
-}
+export const moment = (d) => ({ date: cleJour(d), heure: `${deux(d.getHours())}:${deux(d.getMinutes())}` });
 
 export function afficherHeure(heure) {
   const [h, m] = heure.split(':');
@@ -47,6 +42,13 @@ export const cleMedicament = (p) => `${simplifier(p.medicament)}|${simplifier(p.
 export const nomComplet = (p) => [p.medicament, p.dose].filter(Boolean).join(' ');
 
 const instant = (p) => `${p.date} ${p.heure}`;
+const minutes = (p) => Date.parse(`${p.date}T${p.heure}Z`) / 60000;
+
+/** Prise du même médicament notée à moins d'une heure d'écart, s'il y en a une. */
+export const prochePrise = (prises, p) => prises
+  .filter((q) => cleMedicament(q) === cleMedicament(p) && Math.abs(minutes(q) - minutes(p)) < 60)
+  .sort(plusRecentDabord)[0];
+
 export const plusRecentDabord = (a, b) => instant(b).localeCompare(instant(a));
 
 export function regrouper(prises) {
@@ -67,8 +69,7 @@ export function regrouper(prises) {
 export function bilan(prises, aujourdhui, duree) {
   const premiere = prises.reduce((min, p) => (p.date < min ? p.date : min), aujourdhui);
   const debut = duree ? decaler(aujourdhui, 1 - duree) : premiere;
-  // Une prise arrondie juste avant minuit porte la date du lendemain : on la garde.
-  const fin = prises.some((p) => p.date === decaler(aujourdhui, 1)) ? decaler(aujourdhui, 1) : aujourdhui;
+  const fin = aujourdhui;
   const retenues = prises.filter((p) => p.date >= debut && p.date <= fin);
   const nbJours = Math.round((depuisCle(fin) - depuisCle(debut)) / 864e5) + 1;
   const pas = nbJours <= 32 ? 'jour' : nbJours <= 100 ? 'semaine' : 'mois';
@@ -147,6 +148,22 @@ export function depuisCsv(texte) {
 export function estValide(p) {
   return /^\d{4}-\d{2}-\d{2}$/.test(p.date) && cleJour(depuisCle(p.date)) === p.date
     && /^([01]\d|2[0-3]):[0-5]\d$/.test(p.heure) && Boolean(p.medicament);
+}
+
+/**
+ * Lit le contenu d'un lien de transfert (JSON en base64url, placé après le # de l'adresse).
+ * Cette partie de l'adresse n'est jamais envoyée au serveur.
+ */
+export function depuisLien(code) {
+  const octets = Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  const { prises = [], boutons = [] } = JSON.parse(new TextDecoder().decode(octets));
+  const texte = (v) => (typeof v === 'string' ? v.trim() : '');
+  return {
+    prises: prises.map((p) => ({
+      date: texte(p.date), heure: texte(p.heure), medicament: texte(p.medicament), dose: texte(p.dose), remarque: texte(p.remarque),
+    })).filter(estValide),
+    boutons: boutons.map((b) => ({ medicament: texte(b.medicament), dose: texte(b.dose) })).filter((b) => b.medicament),
+  };
 }
 
 /** Prises du fichier absentes du journal ; réimporter le même fichier n'ajoute rien. */
