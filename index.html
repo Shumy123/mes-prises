@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Mes prises</title>
+<meta name="description" content="Noter ses prises de médicaments et en faire le bilan.">
+<meta name="theme-color" content="#f3f5f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121916" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="Mes prises">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icone-180.png">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<main>
+  <section id="vue-noter">
+    <h1>Noter une prise</h1>
+    <p id="derniere" class="discret"></p>
+    <div id="habituels" class="habituels"></div>
+    <form id="formulaire" autocomplete="off">
+      <h2 id="titre-form">Autre prise</h2>
+      <label>Médicament
+        <input id="f-medicament" list="noms" required maxlength="80" autocapitalize="sentences" enterkeyhint="next">
+      </label>
+      <datalist id="noms"></datalist>
+      <label>Dose
+        <input id="f-dose" maxlength="40" placeholder="Facultatif, par exemple 1 comprimé">
+      </label>
+      <div class="deux">
+        <label>Jour <input id="f-date" type="date" required></label>
+        <label>Heure <select id="f-heure"></select></label>
+      </div>
+      <label>Remarque
+        <input id="f-remarque" maxlength="200" placeholder="Facultatif">
+      </label>
+      <button class="principal" type="submit" id="f-valider">Noter cette prise</button>
+    </form>
+  </section>
+
+  <section id="vue-journal" hidden>
+    <h1>Journal</h1>
+    <div id="liste"></div>
+    <div class="fichier">
+      <h2>Sauvegarde</h2>
+      <p class="discret">Tes prises sont enregistrées seulement sur ce téléphone. Exporte le journal de temps en temps pour en garder une copie.</p>
+      <div class="deux">
+        <button id="exporter">Exporter</button>
+        <button id="importer">Importer</button>
+      </div>
+      <input id="choix-fichier" type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain" hidden>
+    </div>
+  </section>
+
+  <section id="vue-bilan" hidden>
+    <h1>Bilan</h1>
+    <div class="periodes" id="periodes" role="group" aria-label="Période">
+      <button data-duree="7">7 jours</button>
+      <button data-duree="30">30 jours</button>
+      <button data-duree="90">3 mois</button>
+      <button data-duree="">Tout</button>
+    </div>
+    <div id="bilan"></div>
+  </section>
+</main>
+
+<nav aria-label="Navigation">
+  <button data-vue="noter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Noter</button>
+  <button data-vue="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>Journal</button>
+  <button data-vue="bilan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19v-6M12 19V5M18 19v-9"/></svg>Bilan</button>
+</nav>
+
+<dialog id="modifier" aria-labelledby="titre-modif">
+  <form id="form-modif" autocomplete="off">
+    <h2 id="titre-modif">Modifier la prise</h2>
+    <label>Médicament <input id="m-medicament" required maxlength="80"></label>
+    <label>Dose <input id="m-dose" maxlength="40"></label>
+    <div class="deux">
+      <label>Jour <input id="m-date" type="date" required></label>
+      <label>Heure <select id="m-heure"></select></label>
+    </div>
+    <label>Remarque <input id="m-remarque" maxlength="200"></label>
+    <button class="principal" type="submit">Enregistrer</button>
+    <div class="deux">
+      <button type="button" id="m-supprimer" class="danger">Supprimer</button>
+      <button type="button" id="m-fermer">Annuler</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="message" role="status"><span></span><button hidden></button></div>
+<noscript>Cette appli a besoin de JavaScript.</noscript>
+</body>
+</html>
