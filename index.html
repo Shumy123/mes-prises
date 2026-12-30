@@ -19,8 +19,9 @@
 <main>
   <section id="vue-noter">
     <h1>Noter une prise</h1>
-    <p id="derniere" class="discret"></p>
     <div id="boutons" class="boutons"></div>
+    <p id="derniere" class="discret"></p>
+    <button id="commenter" class="commenter"></button>
     <div id="habituels" class="habituels"></div>
     <form id="formulaire" autocomplete="off">
       <h2 id="titre-form">Autre prise</h2>
@@ -35,8 +36,8 @@
         <label>Jour <input id="f-date" type="date" required></label>
         <label>Heure <input id="f-heure" type="time" required></label>
       </div>
-      <label>Remarque
-        <input id="f-remarque" maxlength="200" placeholder="Facultatif">
+      <label>Commentaire
+        <textarea id="f-remarque" rows="2" maxlength="1000" placeholder="Facultatif"></textarea>
       </label>
       <button class="principal" type="submit" id="f-valider">Noter cette prise</button>
     </form>
@@ -83,7 +84,7 @@
       <label>Jour <input id="m-date" type="date" required></label>
       <label>Heure <input id="m-heure" type="time" required></label>
     </div>
-    <label>Remarque <input id="m-remarque" maxlength="200"></label>
+    <label>Commentaire <textarea id="m-remarque" rows="3" maxlength="1000" autofocus></textarea></label>
     <button class="principal" type="submit">Enregistrer</button>
     <div class="deux">
       <button type="button" id="m-supprimer" class="danger">Supprimer</button>

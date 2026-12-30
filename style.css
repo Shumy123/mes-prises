@@ -20,12 +20,13 @@ main {
   max-width: 34rem; margin: 0 auto;
   padding: calc(1.5rem + env(safe-area-inset-top)) 1.125rem calc(10rem + env(safe-area-inset-bottom));
 }
-h1 { font-size: 1.75rem; line-height: 1.15; letter-spacing: -.02em; margin: 0 0 .5rem; }
+h1 { font-size: 1.75rem; line-height: 1.15; letter-spacing: -.02em; margin: 0 0 .75rem; }
+#derniere { margin-bottom: .5rem; }
 h2 { font-size: 1.0625rem; margin: 0 0 .75rem; }
 p { margin: 0 0 1rem; }
 .discret { color: var(--discret); font-size: .9375rem; }
 
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 button {
   min-height: 48px; padding: .5rem 1rem; border: 1px solid var(--trait); border-radius: 12px;
   background: var(--carte); font-weight: 600; cursor: pointer; touch-action: manipulation;
@@ -36,6 +37,8 @@ button:active { background: var(--doux); }
 .principal:active { background: var(--accent); opacity: .85; }
 .danger { color: var(--danger); }
 
+.commenter { width: 100%; margin-bottom: 1.25rem; text-align: left; color: var(--accent); overflow-wrap: anywhere; }
+.commenter small { display: block; color: var(--encre); font-size: .9375rem; font-weight: 400; white-space: pre-line; }
 .boutons { display: grid; grid-template-columns: 1fr 1fr; gap: .625rem; margin-bottom: 1.25rem; }
 .boutons:empty { margin: 0; }
 .boutons button { min-height: 104px; padding: .75rem; background: var(--accent); border-color: var(--accent); color: var(--sur-accent); font-size: 1.125rem; line-height: 1.3; overflow-wrap: anywhere; }
@@ -54,12 +57,13 @@ button:active { background: var(--doux); }
 
 form { background: var(--carte); border: 1px solid var(--trait); border-radius: 16px; padding: 1.125rem; }
 label { display: block; font-size: .9375rem; font-weight: 600; margin-bottom: .875rem; min-width: 0; }
-input, select {
+input, select, textarea {
   display: block; width: 100%; min-width: 0; min-height: 48px; margin-top: .3rem; padding: .5rem .75rem;
   font-size: 1.0625rem; font-weight: 400; background: var(--fond); border: 1px solid var(--trait); border-radius: 10px;
 }
 input[type=date], input[type=time] { -webkit-appearance: none; appearance: none; }
-input::placeholder { color: var(--discret); opacity: 1; }
+textarea { resize: vertical; line-height: 1.4; }
+input::placeholder, textarea::placeholder { color: var(--discret); opacity: 1; }
 .deux { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
 
 .jour { margin-bottom: 1.25rem; }
@@ -71,7 +75,8 @@ input::placeholder { color: var(--discret); opacity: 1; }
 .prise:focus-visible { outline-offset: -3px; }
 .prise .heure { color: var(--discret); font-variant-numeric: tabular-nums; }
 .prise .quoi { overflow-wrap: anywhere; min-width: 0; }
-.prise small { display: block; color: var(--discret); font-size: .875rem; }
+.prise small { display: block; color: var(--discret); font-size: .875rem; white-space: pre-line; }
+.prise .inviter { color: var(--accent); }
 .fichier { margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--trait); }
 
 .periodes { display: grid; grid-template-columns: repeat(4, 1fr); gap: .25rem; margin: .75rem 0 1.5rem; }

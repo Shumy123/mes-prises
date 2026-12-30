@@ -239,11 +239,21 @@ const noterMaintenant = (m) => ajouter({ ...moment(new Date()), medicament: m.me
 
 
 function afficherNoter() {
-  const triees = [...prises].sort(plusRecentDabord);
+  // À la même minute, la prise notée en dernier passe devant.
+  const triees = [...prises].reverse().sort(plusRecentDabord);
   $('derniere').textContent = triees.length
     ? `Dernière prise : ${nomComplet(triees[0])}, ${quand(triees[0])}.`
     : boutons.length ? "Appuie sur un bouton : la date et l'heure sont notées automatiquement."
       : 'Remplis le formulaire une première fois. Ensuite, un seul appui suffira pour noter le même médicament.';
+
+  const derniere = triees[0];
+  $('commenter').hidden = !derniere;
+  if (derniere) {
+    $('commenter').replaceChildren(...(derniere.remarque
+      ? [creer('small', {}, derniere.remarque), 'Modifier le commentaire']
+      : ['Ajouter un commentaire à cette prise']));
+    $('commenter').onclick = () => ouvrir(derniere);
+  }
 
   const fixes = new Set(boutons.map(cleMedicament));
   $('boutons').replaceChildren(...boutons.map((b) => {
@@ -268,8 +278,8 @@ function afficherNoter() {
 
 function afficherJournal() {
   const jours = Map.groupBy
-    ? Map.groupBy([...prises].sort(plusRecentDabord), (p) => p.date)
-    : [...prises].sort(plusRecentDabord).reduce((m, p) => m.set(p.date, [...(m.get(p.date) || []), p]), new Map());
+    ? Map.groupBy([...prises].reverse().sort(plusRecentDabord), (p) => p.date)
+    : [...prises].reverse().sort(plusRecentDabord).reduce((m, p) => m.set(p.date, [...(m.get(p.date) || []), p]), new Map());
   $('exporter').disabled = !prises.length;
   if (!jours.size) {
     $('liste').replaceChildren(creer('p', { className: 'discret' }, 'Aucune prise notée. Tu peux en noter une, ou importer un journal existant ci-dessous.'));
@@ -279,7 +289,7 @@ function afficherJournal() {
     creer('h2', {}, afficherJour(jour, aujourdhui())),
     creer('ul', {}, ...liste.map((p) => creer('li', {}, creer('button', { className: 'prise', onclick: () => ouvrir(p) },
       creer('span', { className: 'heure' }, afficherHeure(p.heure)),
-      creer('span', { className: 'quoi' }, nomComplet(p), ...(p.remarque ? [creer('small', {}, p.remarque)] : [])))))))));
+      creer('span', { className: 'quoi' }, nomComplet(p), creer('small', p.remarque ? {} : { className: 'inviter' }, p.remarque || 'Ajouter un commentaire')))))))));
 }
 
 let duree = 30;
