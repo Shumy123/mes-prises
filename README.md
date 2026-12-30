@@ -13,7 +13,7 @@ Sur iPhone, l'appli installée et Safari ont chacun leur journal : installer d'a
 
 Les prises restent dans le stockage du téléphone. L'appli ne les envoie nulle part et ce dépôt n'en contient aucune. Effacer l'appli ou les données du navigateur efface le journal : l'exporter régulièrement (onglet Journal).
 
-Le fichier exporté et importé est un CSV avec les colonnes `date, heure (Paris), médicament, dose, remarque`. La colonne `remarque` contient le commentaire. Réimporter le même fichier n'ajoute pas de doublon.
+Le fichier exporté et importé est un CSV avec les colonnes `date, heure (Paris), médicament, dose, remarque`. Réimporter le même fichier n'ajoute pas de doublon.
 
 ## Lien de transfert
 

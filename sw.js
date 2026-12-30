@@ -1,6 +1,6 @@
 // Fait marcher l'appli sans réseau. Répond avec la copie locale, puis la met à jour en arrière-plan.
 const PREFIXE = 'mes-prises-';
-const CACHE = `${PREFIXE}3`;
+const CACHE = `${PREFIXE}4`;
 const FICHIERS = ['./', 'style.css', 'app.js', 'journal.js', 'manifest.webmanifest', 'icons/icone.svg', 'icons/icone-180.png', 'icons/icone-192.png', 'icons/icone-512.png'];
 
 self.addEventListener('install', (e) => {
